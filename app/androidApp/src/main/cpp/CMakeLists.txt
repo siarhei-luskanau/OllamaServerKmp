@@ -30,12 +30,7 @@ set(GGML_HIP OFF)
 set(MLX_ENGINE OFF)
 set(GGML_CPU_ALL_VARIANTS OFF)
 
-set(GGML_VERSION_MAJOR 0)
-set(GGML_VERSION_MINOR 0)
-set(GGML_VERSION_PATCH 0)
-set(GGML_VERSION "${GGML_VERSION_MAJOR}.${GGML_VERSION_MINOR}.${GGML_VERSION_PATCH}")
-
-add_compile_definitions(NDEBUG GGML_VERSION=0x0 GGML_COMMIT=0x0)
+add_compile_definitions(NDEBUG)
 
 # ggml's C/C++ source is no longer vendored inside the ollama submodule -
 # ollama/llama/server/CMakeLists.txt fetches it via FetchContent at the tag
@@ -66,6 +61,15 @@ endif()
 file(LOCK "${FETCHCONTENT_BASE_DIR}/llama_cpp.lock" RELEASE)
 
 set(GGML_ROOT "${llama_cpp_SOURCE_DIR}/ggml")
+
+file(READ "${GGML_ROOT}/CMakeLists.txt" GGML_CMAKE_CONTENT)
+foreach(part MAJOR MINOR PATCH)
+    if(NOT GGML_CMAKE_CONTENT MATCHES "set\\(GGML_VERSION_${part} ([0-9]+)\\)")
+        message(FATAL_ERROR "GGML_VERSION_${part} not found in ${GGML_ROOT}/CMakeLists.txt")
+    endif()
+    set(GGML_VERSION_${part} ${CMAKE_MATCH_1})
+endforeach()
+set(GGML_VERSION "${GGML_VERSION_MAJOR}.${GGML_VERSION_MINOR}.${GGML_VERSION_PATCH}")
 
 set(GGML_INCLUDE_DIRS
     ${GGML_ROOT}/src
